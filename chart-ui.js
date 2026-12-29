@@ -44,7 +44,7 @@ function chartPages(X){
     const all=c.col.flatMap((q,i)=>[i===2?null:q.god,q.hide[0][1]]).filter(Boolean),has=re=>all.filter(g=>re.test(g)).length;
     const most=Object.entries(all.reduce((o,g)=>(o[g]=(o[g]||0)+1,o),{})).sort((a,b)=>b[1]-a[1])[0],mg=c.col[1].hide[0][1],dg=c.col[2].hide[0][1],N='年月日时';
     const rels=[0,1,3].filter(i=>c.col[i]).flatMap(i=>relZ(c.col[2].z,c.col[i].z).slice(0,1).map(k=>`日支${c.col[2].z}和${N[i]}支${c.col[i].z}${RELT[k]}。`));
-    const TXT={性子:[`做事的底色是${mg}：${TG[mg].s}`,most[1]>1&&most[0]!==mg?`盘里${most[0]}最多：${TG[most[0]].s}`:'',c.col[3]&&![mg,most[0]].includes(c.col[3].god)?`时间越往后，${c.col[3].god}的一面越明显：${TG[c.col[3].god].s}`:''],
+    const TXT={性子:[`做事的底色是${mg}：${TG[mg].s}`,most[1]>all.filter(g=>g===mg).length?`盘里${most[0]}最多：${TG[most[0]].s}`:'',c.col[3]&&![mg,most[0]].includes(c.col[3].god)?`时间越往后，${c.col[3].god}的一面越明显：${TG[c.col[3].god].s}`:''],
       感情:[`看日支，也就是你坐着的那个位置，是${dg}：${TG[dg].love}`,...rels.slice(0,2)],
       事业:[`看月柱，外面是${c.col[1].god}：${TG[c.col[1].god].work}`,has(/杀|官/)?`盘里有 ${has(/杀|官/)} 处官杀，有目标、有截止日期的时候你反而做得出来。`:'盘面上没有官杀，不太吃被人管那一套，自己定节奏更顺。',has(/印/)>1?'印也不少，学位、证书、写作这类事对你有加分。':''],
       钱:[has(/[偏正]财/)?`盘里有 ${has(/[偏正]财/)} 处财，对钱有感觉。${TG[all.find(g=>/[偏正]财/.test(g))].money}`:'盘面上没有明着的财，钱多半跟着本事和机会来，不用天天盯着它。',has(/食|伤/)?`有${all.find(g=>/食|伤/.test(g))}帮着生财：${TG[all.find(g=>/食|伤/.test(g))].money}`:'',has(/劫|比/)>2?'同伴星多，合伙和借钱先写清楚。':'']};
