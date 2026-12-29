@@ -48,7 +48,7 @@ if(self.claude?.use){
 
 // ───── 牌灵的话
 const name=()=>S.me.name||'牌灵';
-const chart=()=>{try{return S.me.birth?bazi(S.me.birth.d,S.me.birth.t,S.me.late):null}catch{return null}};
+const chart=()=>{try{return S.me.birth?fullBazi(S.me.birth,!!S.me.late):null}catch{return null}};
 const hash=s=>{let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h};
 const pick=(a,seed)=>a[seed%a.length];
 const day0=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
@@ -111,7 +111,7 @@ function voice(r){
 function moodOf(r){const v=r.m==='tarot'?r.d.c.reduce((a,x)=>a+tv(x),0)/r.d.c.length:r.m==='leno'?r.d.c.reduce((a,x)=>a+LENO_D[x].v,0)/r.d.c.length:r.m==='liuren'?LR[r.d.r[2]].v:TY[gua(r).rel].v;return v>=1.4?'happy':v>=.3?'wink':v>-.8?'calm':'think'}
 const pair=(a,b)=>PAIR[`${a.i+1}-${b.i+1}`]||PAIR[`${b.i+1}-${a.i+1}`]||`${b.j}${a.o}`;
 function chartLine(r){const c=chart();if(!c)return'';const el=mainEl(r),t=tenOf(c.me,el),few=c.cnt[el]===0?'你命里正好没有这一行，今天算是来补货。':c.cnt[el]>=3?'你命里这一行本来就多，用一点就够。':'';
-  const w={tarot:'最要紧的那张',leno:'中间那张',liuren:'落的这一宫',meihua:'代表你的体卦'}[r.m];return`${w}${r.m==='leno'?`按花色归${el}`:r.m==='tarot'?`按元素归${el}`:`属${el}`}。你是${c.dg}${c.me}日主，${el}${TEN[t]}${few}`}
+  const w={tarot:'最要紧的那张',leno:'中间那张',liuren:'落的这一宫',meihua:'代表你的体卦'}[r.m];return`${w}${r.m==='leno'?`按花色归${el}`:r.m==='tarot'?`按元素归${el}`:`属${el}`}。你是${c.dg}${c.me}日主，${el}${TEN[t]}${few}${CP.aside(hash(r.id))}`}
 const SEA={旺:'正当令，底气足',相:'有人撑着，劲头不错',休:'在歇着，别硬撑',囚:'施展不开，先等等',死:'最虚的时候，省着点用'};
 
 function body(r){
@@ -190,16 +190,18 @@ function meet(){
   set('wow',`<div class="bubble">你好呀。我是这副牌的牌灵，还没有名字。<small>你来起，以后我就只应这一个。</small></div><form id="nm"><input class="field" id="nameIn" maxlength="12" placeholder="比如 DUNDUN" autocomplete="off" aria-label="给牌灵起名"><button class="btn f">就叫这个</button></form>`);
   $('#nm').onsubmit=e=>{e.preventDefault();const v=$('#nameIn').value.trim();if(!v){$('#nameIn').focus();return}
     S.me={...S.me,name:v,woke:Date.now(),fresh:!!self.claude&&!cloud};saveMe();
-    set('happy',`<div class="bubble">${esc(v)}。好听，我收下了。<small>最后一件：告诉我你的生辰，我解牌时就能照着你的底盘说。只有你自己看得到。</small></div>
+    set('happy',`<div class="bubble">${esc(v)}。好听，我收下了。<small>最后一件：告诉我你的生辰，我解牌时就能照着你的命盘说。只有你自己看得到。</small></div>
       <form id="bf"><div class="row"><label>生日<input class="field" type="date" id="bd" min="1901-01-01" max="${ymd(Date.now())}"></label><label>时间<input class="field" type="time" id="bt"></label></div><button class="btn f">记下来</button><button class="lnk" type="button" id="skip">先不说</button></form>`);
     const go=()=>{delete S.me.fresh;saveMe();document.body.classList.remove('asleep');location.hash==='#home'||!location.hash?route():location.hash='#home'};
     $('#bf').onsubmit=e=>{e.preventDefault();if(!$('#bd').value)return $('#bd').focus();S.me.birth={d:$('#bd').value,t:$('#bt').value};go()};$('#skip').onclick=go};
 }
 
+const BZI=`<svg viewBox="0 0 64 44" aria-hidden="true">${['木','火','土','水'].map((w,i)=>`<g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><rect x="${3+i*15}" y="4" width="12" height="17" rx="3" fill="${C[w]}"/><rect x="${3+i*15}" y="23" width="12" height="17" rx="3" fill="${['#fffaf0','#c4ec5a','#fffaf0','#ffc9bb'][i]}"/></g>`).join('')}</svg>`;
+const ZWI=`<svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"><rect x="3" y="3" width="38" height="38" rx="6" fill="#ffc9bb"/><path d="M12.5 3V41M31.5 3V41M3 12.5H41M3 31.5H41M22 3V12.5M22 31.5V41M3 22H12.5M31.5 22H41" fill="none"/><rect x="12.5" y="12.5" width="19" height="19" fill="${P}"/>${star(22,22,7.5,E,.5)}</g></svg>`;
 function home(){
   bg('木');const L=recs(),td=L.find(r=>r.daily===ymd(Date.now())),lu=lunarOf(Date.now(),S.me.late),c=chart(),de=GEL[GAN.indexOf(lu.day[0])];
   app.innerHTML=`<section class="hero"><div class="stand"><div class="bubble" id="say">${esc(greet(greetI))}</div><div class="who"><button class="lingbtn" id="poke" aria-label="戳一下${esc(name())}">${ling(nap()?'sleepy':L[0]?'calm':'happy')}</button></div></div>
-  <div class="table"><div class="wrap"><input class="field" id="q" maxlength="120" placeholder="心里在问什么？不写也行" value="${esc(Q)}" autocomplete="off" aria-label="你的问题"><div class="deal">${Object.keys(M).map(m=>`<a href="#${m}">${mini(m)}</a>`).join('')}</div></div></div></section>
+  <div class="table"><div class="wrap"><input class="field" id="q" maxlength="120" placeholder="心里在问什么？不写也行" value="${esc(Q)}" autocomplete="off" aria-label="你的问题"><div class="deal">${Object.keys(M).map(m=>`<a href="#${m}">${mini(m)}</a>`).join('')}</div><div class="tix"><a href="#bazi">${BZI}<b>我的八字</b></a><a href="#ziwei">${ZWI}<b>我的紫微</b></a></div></div></div></section>
   <section class="band"><div class="wrap two"><div class="day"><button id="daily" aria-label="${td?'看今天这张':'翻今天这张'}">${td?`<div class="${td.d.c[0][1]?'rev':''}">${tarotCard(td.d.c[0][0],TAROT[td.d.c[0][0]].n)}</div>`:cardBack(L.length)}</button><div><h2>${td?TAROT[td.d.c[0][0]].n+(td.d.c[0][1]?'，逆位':''):'今日一张'}</h2><p>${td?(td.d.c[0][1]?TAROT[td.d.c[0][0]].r:TAROT[td.d.c[0][0]].u):'一天只翻一次。'}</p><p style="margin-top:8px;font-size:15px">农历${lu.text}，${lu.day}日。${c?`今天的${de}${TEN[tenOf(c.me,de)]}`:''}</p></div></div>
   <div><h2>最近问过</h2>${L.length?`<ul class="log">${L.slice(0,4).map(row).join('')}</ul>${L.length>4?'<a class="lnk" href="#log" style="display:inline-block;padding-left:0">全部记录</a>':''}`:'<p>还空着。抽过的都会留在这里。</p>'}</div></div></section>`;
   $('#q').oninput=e=>{Q=e.target.value};
@@ -287,7 +289,7 @@ function result(id){
   const {vis,read,tr}=body(r),[v1,v2]=voice(r),mem=recall(r),cl=chartLine(r);
   const how=r.m==='tarot'?(r.daily?'今日一张':SPREAD[r.d.s][0]):r.m==='leno'?LSP[r.d.s][0]:r.d.by==='num'?`报数 ${(r.d.raw||r.d.n).filter(x=>x!=null).join('、')}`:r.d.lunar;
   app.innerHTML=`<section class="res"><div class="top"><div class="wrap"><p class="ask">${r.q?esc(r.q):''}<small>${M[r.m]} · ${how} · ${when(r.t)}</small></p>${vis}<div class="cast" style="padding:0;width:100%;display:grid;justify-items:center"><div class="say"><div class="ava">${ling(moodOf(r),{face:true})}</div><div class="bubble">${v1}${v2?`<small>${v2}</small>`:''}</div></div></div></div></div>
-  <div class="read"><div class="wrap">${mem?`<p>${mem}</p>`:''}${read}${cl?`<section><h2>照你的底盘</h2><p>${cl}</p></section>`:''}<p class="try"><b>可以试试：</b>${tr}</p>${ADULT.test(r.q)?'<p>看病、官司、买卖这些，牌只陪你想，主意要问专业的人。</p>':''}
+  <div class="read"><div class="wrap">${mem?`<p>${mem}</p>`:''}${read}${cl?`<section><h2>照你的命盘</h2><p>${cl}</p></section>`:''}<p class="try"><b>可以试试：</b>${tr}</p>${ADULT.test(r.q)?'<p>看病、官司、买卖这些，牌只陪你想，主意要问专业的人。</p>':''}
   <section data-ai ${sample?'':'hidden'}><h2>让${esc(name())}细说</h2><div class="chat" id="chat"></div></section>
   <section><h2>后来呢</h2><div class="seg" id="mark">${['应了','一半','没应'].map(k=>`<button aria-pressed="${r.mark===k}" data-k="${k}">${k}</button>`).join('')}</div><textarea class="field" id="note" style="margin-top:12px" placeholder="写点什么，给以后的你看" aria-label="笔记">${esc(r.note||'')}</textarea></section>
   <div class="acts"><a class="btn f" href="#${r.m}">再起一次</a><a class="btn" href="#home">回去</a><button class="lnk" id="del">删掉这条</button></div></div></div></section>`;
@@ -347,22 +349,18 @@ function logV(){
   $$('[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;logV()});
 }
 
-const DAY={甲:'一棵往上长的树，直，慢，认准了就不拐弯。',乙:'一根藤，软，有办法，哪里有缝往哪里长。',丙:'一轮太阳，热，亮，藏不住。',丁:'一盏灯，暖，细，照得到人心里。',戊:'一座山，稳，厚，等得起。',己:'一块田，包容，养得活东西。',庚:'一把刀，利落，讲义气。',辛:'一颗玉，细致，要面子，也耐看。',壬:'一条大河，流得远，什么都装得下。',癸:'一场小雨，安静，渗得深。'};
-const SEASON={冬:{木:'冬天的树最想晒太阳。暖的、亮的、让你笑出来的事，对你特别补。',火:'冬天的火要有人添柴，别一个人烧。',土:'冬天的土有点冻，晒一晒就松了。',金:'冬天的金偏凉，暖一点更顺。',水:'冬天的水正满，找个出口流出去。'},春:{木:'春天的树正在抽枝，劲头足，记得修剪。',火:'春天的火有柴，放心点。',土:'春天的土被根扎着，留点给自己。',金:'春天的金少，用在刀刃上。',水:'春天的水都去浇树了，记得续杯。'},夏:{木:'夏天的树要喝水，别只顾着开花。',火:'夏天的火够旺，学会收。',土:'夏天的土偏干，要润。',金:'夏天的金在炉子里，正在成形。',水:'夏天的水珍贵，别乱泼。'},秋:{木:'秋天的树在落叶，减掉一些正好。',火:'秋天的火温温的，刚好取暖。',土:'秋天的土在收成。',金:'秋天的金最亮，别太硬。',水:'秋天的水清，看得远。'}};
 function meV(){
-  bg('木');const c=chart(),b=S.me.birth||{},sea=c&&'冬冬春春春夏夏夏秋秋秋冬'[ZHI.indexOf(c.mz)];
-  app.innerHTML=`<section class="cast" style="flex:none;padding-bottom:22px"><div class="wrap" style="justify-items:start"><h1>底盘</h1></div></section><section class="band sheet" style="flex:1"><div class="wrap">
-  <section>${c?`<div class="pillars">${c.ps.map((p,i)=>`<div style="background:${C[GEL[GAN.indexOf(p[0])]]};${GEL[GAN.indexOf(p[0])]==='水'?'color:'+P:''}"><small>${'年月日时'[i]}</small><b>${p[0]}</b><b>${p[1]}</b></div>`).join('')}</div><p><b>你是${c.dg}${c.me}：</b>${DAY[c.dg]}${SEASON[sea][c.me]}</p><h2 style="margin-top:22px">你的五行</h2><div class="bars">${WU.map(w=>`<div><span>${w}</span><i>${`<u style="background:${C[w]}"></u>`.repeat(c.cnt[w])||'没有'}</i></div>`).join('')}</div><p style="margin-top:12px">${WU.every(w=>c.cnt[w])?'五样都有，不用补，匀着用就好。':`少的是${WU.filter(w=>!c.cnt[w]).join('、')}，抽到这一行的牌，${esc(name())}会提醒你。`}</p>`:'<p>填上生辰，解牌时就能照着你的底盘说。</p>'}</section>
-  <section><h2>生辰</h2><form id="bf"><div class="formrow"><label>生日<input class="field" type="date" id="bd" value="${esc(b.d||'')}" min="1901-01-01" max="${ymd(Date.now())}"></label><label>时间<input class="field" type="time" id="bt" value="${esc(b.t||'')}"></label></div><div class="acts"><button class="btn e s">存</button>${b.d?'<button class="lnk" type="button" id="bx">忘掉它</button>':''}</div></form></section>
+  bg('木');
+  app.innerHTML=`<section class="cast chart-top"><div class="wrap">${CP.tabs('me')}<h1>设置</h1></div></section><section class="band sheet" style="flex:1"><div class="wrap">
+  <section><h2>生辰</h2>${CP.form(S.me.birth||{})}</section>
   <section><h2>${esc(name())}</h2><form id="nm" class="inline" style="max-width:460px"><input class="field" id="nameIn" maxlength="12" value="${esc(name())}" aria-label="牌灵的名字"><button class="btn s">改名</button></form><label class="chk" style="margin-top:12px"><input type="checkbox" id="rv" ${S.me.noRev?'':'checked'}>塔罗用逆位</label><label class="chk"><input type="checkbox" id="lt" ${S.me.late?'checked':''}>23 点以后算第二天</label></section>
   <section><h2>搬家</h2><p>${self.claude?.use?(cloud?'生辰和记录存在这个私人网页自己的数据库里，用同一个 Claude 账号打开，电脑和手机都看得到。':'现在存在这个浏览器里。'):'生辰和记录只存在这个浏览器里。换电脑、换手机，或者清浏览器之前，先复制一份带走。'}</p><div class="acts" style="margin:12px 0"><button class="btn s" id="ex">复制全部</button>${self.claude?'':'<button class="btn s" id="dl">存成文件</button>'}</div><textarea class="field" id="im" placeholder="把复制的内容贴在这里" aria-label="粘贴搬家内容"></textarea><div class="acts" style="margin-top:10px"><button class="btn s" id="imb">搬进来</button></div></section>
   <section><h2>规矩</h2>
   <details><summary>小六壬</summary><p>正月从大安起，月上起日，日上起时，落点本身算一。以时辰那一宫为主，前两宫看起头和过程。六宫顺序：大安、留连、速喜、赤口、小吉、空亡。</p></details>
   <details><summary>梅花易数</summary><p>年支、月、日相加除八得上卦，再加时辰除八得下卦、除六得动爻。报数时第一个是上卦，第二个是下卦，第三个定动爻；第三个空着，就用两数加时辰。有动爻的那半是用，另一半是体。乾、坤两卦没有互，取变卦的互。</p></details>
   <details><summary>塔罗和雷诺曼</summary><p>洗牌用浏览器的加密随机数，七十八张或三十六张整副打乱，同一次不会重复。你挑第几张就是第几张。八字不影响抽到什么，只影响怎么说。雷诺曼不分正逆，前一张是名词，后一张修饰它。归五行是借来的对法：塔罗的风归金，其余照字面；雷诺曼看花色，红心水、梅花火、方片土、黑桃金。</p></details>${self.claude?`<details><summary>细说</summary><p>点了才会把这一次的问题、牌和你的八字交给 Claude，用的是你自己的额度。生日和其他记录不会带过去。</p></details>`:''}
-  <details><summary>历法</summary><p>用你所在地的时间换农历。闰月按同名的月算。默认过了零点才换日，23 点算当天的子时，上面可以改。四柱以节气换月、立春换年，没有做真太阳时修正，生在两个时辰交界的人可以自己换算后再填。</p></details></section></div></section>`;
-  $('#bf').onsubmit=e=>{e.preventDefault();if(!$('#bd').value)return;S.me.birth={d:$('#bd').value,t:$('#bt').value};saveMe();meV();toast('记住了');scrollTo(0,0)};
-  if($('#bx'))$('#bx').onclick=()=>{const o=S.me.birth;delete S.me.birth;saveMe();meV();toast('忘掉了','撤回',()=>{S.me.birth=o;saveMe();refresh()})};
+  <details><summary>历法</summary><p>占法用你现在所在地的时间换农历，闰月按同名的月算。默认过了零点才换日，23 点算当天的子时，上面可以改。命盘另有一套规矩，写在八字页和紫微页的最下面。</p></details></section></div></section>`;
+  CP.bindForm(()=>{meV();toast(S.me.birth?'记住了':'忘掉了');scrollTo(0,0)});
   $('#nm').onsubmit=e=>{e.preventDefault();const v=$('#nameIn').value.trim();if(v){S.me.name=v;saveMe();route();toast(`好，以后叫${v}`)}};
   $('#rv').onchange=e=>{S.me.noRev=!e.target.checked;saveMe()};$('#lt').onchange=e=>{S.me.late=e.target.checked;saveMe();meV()};
   const pack=()=>JSON.stringify({app:'pailing',v:1,me:S.me,log:recs()});
@@ -370,8 +368,8 @@ function meV(){
   if($('#dl'))$('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download=`牌灵-${ymd(Date.now())}.json`;a.click()};
   $('#imb').onclick=()=>{try{const o=JSON.parse($('#im').value);if(o.app!=='pailing'||!Array.isArray(o.log))throw 0;let n=0;
     for(const r of o.log)if(okRec(r)&&!S.log[r.id]){S.log[r.id]=r;S.dirty[r.id]=1;delete S.gone[r.id];n++}
-    const m=o.me||{};for(const k of ['name','birth','late','noRev','woke'])if(m[k]!=null)S.me[k]=k==='name'?String(m[k]).slice(0,12):k==='birth'?{d:/^\d{4}-\d\d-\d\d$/.test(m.birth.d)?m.birth.d:'',t:/^\d\d:\d\d$/.test(m.birth.t)?m.birth.t:''}:m[k];
-    if(S.me.birth&&!S.me.birth.d)delete S.me.birth;saveMe();route();toast(`搬进来 ${n} 条`)}catch{toast('这段内容不对，整段复制再试一次')}};
+    const m=o.me||{};for(const k of ['name','birth','late','noRev','woke'])if(m[k]!=null)S.me[k]=k==='name'?String(m[k]).slice(0,12):k==='birth'?cleanBirth(m.birth):m[k];
+    if(!S.me.birth)delete S.me.birth;saveMe();route();toast(`搬进来 ${n} 条`)}catch{toast('这段内容不对，整段复制再试一次')}};
 }
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
 function okRec(r){try{if(!/^[a-z0-9]{6,20}$/.test(r.id)||!M[r.m]||typeof r.t!=='number')return false;r.q=String(r.q||'');if(r.mark&&!['应了','一半','没应'].includes(r.mark))delete r.mark;if(r.topic&&!LR[0].t[r.topic])delete r.topic;
@@ -381,12 +379,13 @@ function okRec(r){try{if(!/^[a-z0-9]{6,20}$/.test(r.id)||!M[r.m]||typeof r.t!=='
   if(r.m==='liuren')return d.r.length===3&&d.r.every(x=>int(x,0,5))&&d.n.every(x=>int(x,1,999999));
   return d.n.length===3&&d.n.every(x=>int(x,1,4e6))}catch{return false}}
 
+const CP=chartPages({S:{get me(){return S.me}},app,$,$$,esc,name,ling,bg,saveMe,toast});
 function route(){
   if(!S.me.name)return wake();
   document.body.classList.remove('asleep');$('#brand').textContent=name();
   const h=location.hash.slice(1)||'home';
-  $$('nav a').forEach(a=>{const k=a.hash.slice(1);k===h||(k==='home'&&(M[h]))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(h.startsWith('r-'))result(h.slice(2));else if(h==='tarot'||h==='leno')cards(h);else if(h==='liuren')liurenV();else if(h==='meihua')meihuaV();else if(h==='log')logV();else if(h==='me')meV();else home();
+  $$('nav a').forEach(a=>{const k=a.hash.slice(1);k===h||(k==='home'&&(M[h]))||(k==='bazi'&&(h==='ziwei'||h==='me'))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(h.startsWith('r-'))result(h.slice(2));else if(h==='tarot'||h==='leno')cards(h);else if(h==='liuren')liurenV();else if(h==='meihua')meihuaV();else if(h==='log')logV();else if(h==='bazi')CP.baziV();else if(h==='ziwei')CP.ziweiV();else if(h==='me')meV();else home();
 }
 const refresh=()=>{if(S.me.name&&!$('.wake.lit'))route()};
 const softRefresh=()=>{if(document.activeElement?.id!=='q')refresh()};
