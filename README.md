@@ -6,7 +6,16 @@
 - 生辰、问题和记录只存在你自己的浏览器里，不会上传。换设备时在「命盘」的「设置」里复制全部，再到另一台贴进去。
 - 塔罗和雷诺曼用浏览器的加密随机数洗牌；小六壬和梅花易数按农历时辰或报数起。
 - 牌灵小猪是网页主人自己画的，代码里的线条照原画描出来；要换角色，只改 `spirit.js`。
-- 八字和紫微在浏览器里现排，规则写在 `chart.js`，解读写在 `chart-text.js`，都是重新写的白话。紫微用通行的三合派排法，结果和 [iztro](https://github.com/SylarLong/iztro)（MIT）逐宫核对过，星曜亮度表取自它；八字和大运用 tyme4ts 核对过。
+- 八字和紫微在浏览器里现排，排盘规则写在 `chart.js`。紫微用通行的三合派排法，结果和 [iztro](https://github.com/SylarLong/iztro)（MIT）逐宫核对过，星曜亮度表取自它；八字和大运用 tyme4ts 核对过。
+- 八字解读：`bazi.js` 算旺衰、格局、喜忌和大运流年，`bazi-read.js` 把结果写成白话。紫微解读：`ziwei-read.js` 算三方四正、四化、格局、大限和流年，文字在 `ziwei-text.js`。都是重新写的白话，不是古书译文。
 - 牌面图案和牌义是专门为这个网页做的。历法用 [lunar-javascript](https://github.com/6tail/lunar-javascript)（MIT，见 `lunar.LICENSE.txt`）。
+
+## 命盘解读的依据
+
+- 古籍：《子平真诠》（清·沈孝瞻）、《滴天髓》及清代任铁樵的注、《穷通宝鉴》、《渊海子平》、《紫微斗数全书》。这些书都已经没有版权。页面上引的原文在 `quotes.js`，每句标了书名和篇目。
+- 引文核对：每一句都用程序跟电子本比对，能找到两份的就比两份。有三十多句只有一份能完全对上，多半是另一份有一两个错字或异体字，《紫微斗数全书》的“诸星问答论”则只找到一份。没有对过刻本。近人徐乐吾等人的注没有引用。
+- 电子本来自：[suangua](https://github.com/Sudo-Biao/suangua)（MIT，其中维基文库的文本是 CC BY-SA）、[ZiPing](https://github.com/xuejiajia/ZiPing)（MIT）、[ancient-text-library](https://github.com/lineeks/ancient-text-library)（MIT）、[mingli-rag](https://github.com/true-12138/mingli-rag)（MIT）。另外有几个项目里叫“古籍”的文件其实是现代人改写的，没有拿来当原文。
+- 准不准：用《滴天髓阐微》里写明了好坏的两百来步大运试过，八字这套算法说对约五成七，只比瞎猜好一点。结构可以认真看，哪年好哪年坏只当提醒。
+- 不写生死和疾病。书里断这些的句子，还有骂人的、轻贱女性的句子，都没有收。
 
 只是拿来想事情的，不能代替医疗、法律和投资建议。

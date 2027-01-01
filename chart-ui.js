@@ -1,7 +1,7 @@
 // 八字页、紫微页和生辰表单。页面状态从 app.js 传进来：X = {S, app, $, $$, esc, name, ling, bg, saveMe, toast}
 function chartPages(X){
   const {S,app,$,$$,esc,name,ling,bg,saveMe,toast}=X,late=()=>!!S.me.late;
-  let shift=0,topic='性子',yi=null,yy=null,yt='整体',mode='本命',zp=null,step=null;
+  let shift=0,yi=null,yy=null,mode='本命',zp=null,di=null,zy=null;
   const tabs=k=>`<nav class="seg tabs" aria-label="命盘">${[['bazi','八字'],['ziwei','紫微'],['me','设置']].map(([h,t])=>`<a href="#${h}" ${h===k?'aria-current="page"':''}>${t}</a>`).join('')}</nav>`;
   const seg=(id,list,on)=>`<div class="seg" id="${id}">${list.map(t=>`<button aria-pressed="${t===on}" data-t="${t}">${t}</button>`).join('')}</div>`;
   const segOn=(id,f)=>$$(`#${id} button`).forEach(b=>b.onclick=()=>f(b.dataset.t));
@@ -21,7 +21,7 @@ function chartPages(X){
     $('#bf').onsubmit=e=>{e.preventDefault();if(!$('#bd').value)return $('#bd').focus();
       const c=$('#bc').value,l=parseFloat($('#bl').value),b={d:$('#bd').value,t:$('#bt').value,sex:$('#bf [name=sx]:checked')?.value||'',ts:$('#bs').checked};
       if(Number.isFinite(l)&&Math.abs(l)<=180)b.lon=l;if(CITY[c]){b.city=c;b.tz=CITY[c].tz}
-      S.me.birth=b;shift=0;yi=yy=zp=step=null;saveMe();done()};
+      S.me.birth=b;shift=0;yi=yy=zp=di=zy=null;saveMe();done()};
     if($('#bx'))$('#bx').onclick=()=>{const o=S.me.birth;delete S.me.birth;saveMe();done();toast('忘掉了','撤回',()=>{S.me.birth=o;saveMe();done()})};
   }
   const head=(k,t,mood,line,small)=>`<section class="cast chart-top"><div class="wrap">${tabs(k)}<h1>${t}</h1><div class="say"><div class="ava">${ling(mood,{face:true})}</div><div class="bubble">${line}${small?`<small>${small}</small>`:''}</div></div></div></section>`;
@@ -35,82 +35,83 @@ function chartPages(X){
     if(T.near.min>20)return dst||(T.use&&Math.abs(T.loc-T.ut)>0&&T.sun!==null)?`<p class="edge">${how}，${ZHI[T.shi]}时。${dst}</p>`:'';
     return`<p class="edge">${how}，离${ZHI[T.near.shi]}时只差 ${Math.max(1,T.near.min)} 分钟。${dst}${T.sun===null?'选了出生城市会更准。':''}时间记得不准的话，两张都看看。<button class="lnk" id="alt">看${ZHI[T.near.shi]}时的盘</button></p>`;
   }
-  const bindEdge=(b,v)=>{if($('#alt'))$('#alt').onclick=()=>{const n=birthTime(b).near;shift=shift?0:n.dir*(n.min+1);zp=null;v()}};
+  const bindEdge=(b,v)=>{if($('#alt'))$('#alt').onclick=()=>{const n=birthTime(b).near;shift=shift?0:n.dir*(n.min+1);zp=di=zy=yi=yy=null;v()}};
+
+  // 一节文字：结论在最前，推理全部摊开，只有原文收起来
+  const qs=(ids,extra)=>{const L=[...new Set(ids)].filter(k=>k&&QT[k]).map(k=>QT[k]);if(extra)L.push(extra);return L.length?`<details class="src"><summary>原文和出处</summary>${L.map(([b,t])=>`<blockquote>${t}<cite>${b}</cite></blockquote>`).join('')}</details>`:''};
+  const sec=(id,h,say,ps,q,x='')=>`<section class="art" id="${id}"><h2>${h}</h2><p class="lead">${say}</p>${ps.map(t=>`<p>${t}</p>`).join('')}${x}${qs(q||[])}</section>`;
+  const lvT=l=>`<i class="lv lv${l}">${l}</i>`;
+  const jump=L=>`<nav class="jump" id="jump" aria-label="跳到">${L.map(([i,t])=>`<button data-j="${i}">${t}</button>`).join('')}</nav>`;
+  const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+  const bindJump=()=>$$('[data-j]').forEach(b=>b.onclick=()=>$('#'+b.dataset.j)?.scrollIntoView({behavior:calm(),block:'start'}));
+  const tops=L=>`<dl class="tops">${L.map(([n,lv,say,ps])=>`<div><dt>${n}${lv?lvT(lv):''}</dt><dd><b>${say}</b>${ps.map(p=>`<p>${p}</p>`).join('')}</dd></div>`).join('')}</dl>`;
+  const agree=(a,b)=>{const d=Math.abs(LM[a]-LM[b]);return d<2?'两边差不多，可以多信一分':d===2?'两边有出入，取中间看':'两边相反，总分别当真，看下面具体是哪一件事'};
+  const NOTE='<p class="quiet">命盘是传统解读，拿来想事情用。身体、法律和钱的大事，另外找专业的人。</p>';
 
   // ───── 八字
   function baziV(){
     const b=S.me.birth;if(!b)return ask('bazi','八字',baziV);bg('土');
-    const c=fullBazi(b,late(),shift),sea='冬冬春春春夏夏夏秋秋秋冬'[ZHI.indexOf(c.mz)],top=scrollY;
-    const all=c.col.flatMap((q,i)=>[i===2?null:q.god,q.hide[0][1]]).filter(Boolean),has=re=>all.filter(g=>re.test(g)).length;
-    const most=Object.entries(all.reduce((o,g)=>(o[g]=(o[g]||0)+1,o),{})).sort((a,b)=>b[1]-a[1])[0],mg=c.col[1].hide[0][1],dg=c.col[2].hide[0][1],N='年月日时';
-    const rels=[0,1,3].filter(i=>c.col[i]).flatMap(i=>relZ(c.col[2].z,c.col[i].z).slice(0,1).map(k=>`日支${c.col[2].z}和${N[i]}支${c.col[i].z}${RELT[k]}。`));
-    const TXT={性子:[`做事的底色是${mg}：${TG[mg].s}`,most[1]>all.filter(g=>g===mg).length?`盘里${most[0]}最多：${TG[most[0]].s}`:'',c.col[3]&&![mg,most[0]].includes(c.col[3].god)?`时间越往后，${c.col[3].god}的一面越明显：${TG[c.col[3].god].s}`:''],
-      感情:[`看日支，也就是你坐着的那个位置，是${dg}：${TG[dg].love}`,...rels.slice(0,2)],
-      事业:[`看月柱，外面是${c.col[1].god}：${TG[c.col[1].god].work}`,has(/杀|官/)?`盘里有 ${has(/杀|官/)} 处官杀，有目标、有截止日期的时候你反而做得出来。`:'盘面上没有官杀，不太吃被人管那一套，自己定节奏更顺。',has(/印/)>1?'印也不少，学位、证书、写作这类事对你有加分。':''],
-      钱:[has(/[偏正]财/)?`盘里有 ${has(/[偏正]财/)} 处财，对钱有感觉。${TG[all.find(g=>/[偏正]财/.test(g))].money}`:'盘面上没有明着的财，钱多半跟着本事和机会来，不用天天盯着它。',has(/食|伤/)?`有${all.find(g=>/食|伤/.test(g))}帮着生财：${TG[all.find(g=>/食|伤/.test(g))].money}`:'',has(/劫|比/)>2?'同伴星多，合伙和借钱先写清楚。':'']};
-    let run='';
-    if(c.yun){
-      const Y=clockNow(),L=c.yun.list;if(yi===null){yi=L.findIndex(x=>Y<x.y+10);if(yi<0)yi=L.length-1;yy=null}
+    const c=fullBazi(b,late(),shift),R=readBazi(c),N='年月日时',has=!!c.yun;let run='';
+    if(has){
+      const Y=clockNow(),L=c.yun.list,runOf=y=>(L.find(x=>y>=x.y&&y<x.y+10)||{}).gz,now=L.findIndex(x=>Y>=x.y&&Y<x.y+10);if(yi===null){yi=now<0?(Y<L[0].y?0:L.length-1):now;yy=null}
       const D=L[yi],ys=[...Array(10).keys()].map(i=>D.y+i);if(yy===null||!ys.includes(yy))yy=ys.includes(Y)?Y:ys[0];
-      const gz=yearGz(yy),g1=godOf(c.dg,gz[0]),g2=godOf(c.dg,HIDE[gz[1]][0]),r=i=>c.col[i]?relZ(gz[1],c.col[i].z)[0]:null,cai=[g1,g2].find(g=>/[偏正]财/.test(g))||[g1,g2].find(g=>/食|伤/.test(g))||g1;
-      const YT={整体:[g1===g2?`天干地支都是${g1}，这股劲会很明显。${TG[g1].yr}`:`面上是${g1}：${TG[g1].yr}`,g1===g2?'':`底下还有一层${g2}：${TG[g2].yr}`,r(3)?`跟时柱${RELT[r(3)]}。`:''],
-        感情:[r(2)?`流年${gz[1]}和你的日支${c.col[2].z}${RELT[r(2)]}。`:'流年没有碰到你的日支，感情看你们自己怎么过。',`相处里会多一点${g2}的味道：${TG[g2].love}`],
-        事业:[`做事的味道偏${g1}：${TG[g1].work}`,r(1)?`和月柱${RELT[r(1)]}，工作环境里会感觉到。`:''],
-        钱:[`钱上看${cai}：${TG[cai].money}`]};
-      run=`<section><h2>大运</h2><p>${c.yun.start[0]} 年 ${c.yun.start[1]} 月起运，十年一换。${yi===0&&Y<L[0].y?'现在还没起运。':''}</p>
-        <div class="yun" id="yun">${L.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===yi}"><small>${x.age} 岁起</small><b>${x.gz}</b><small>${x.y}</small></button>`).join('')}</div>
-        <p><b>${D.gz}，${D.gods[0]}的十年。</b>${TG[D.gods[0]].run}${D.gods[1]!==D.gods[0]?`后劲来自${D.gods[1]}：${TG[D.gods[1]].run}`:''}</p>
-        <h2 style="margin-top:24px">流年</h2><div class="yrs" id="yrs">${ys.map(y=>`<button data-y="${y}" aria-pressed="${y===yy}" class="${y===Y?'now':''}">${y}<small>${yearGz(y)}</small></button>`).join('')}</div>
-        ${seg('yt',Object.keys(YT),yt)}<div class="talk" id="ytxt">${YT[yt].filter(Boolean).map(t=>`<p>${t}</p>`).join('')}</div></section>`;
+      const A=L.map(x=>readRun(c,R,x.gz,x.age)),q=A[yi],V=readYear(c,R,yy,runOf(yy)),P=pickYears(c,R,Y,10,runOf),act=A.map((x,i)=>[x,i]).filter(([,i])=>L[i].age<80),bst=act.reduce((m,x)=>x[0].v>m[0].v?x:m),wst=act.reduce((m,x)=>x[0].v<m[0].v?x:m);
+      let cross='';if(b.t)try{const z=ziweiOf(b,late(),shift),k=readLn(z,yy,yy-z.by+1);cross=`<p class="cross">紫微那边单独算，${yy} 年是${lvT(k.lv)}，${agree(V.lv,k.lv)}。</p>`}catch{}
+      const ysay=(l,t)=>`<li><b>${t}</b>${l.map(x=>`${x.y}（${x.gz}，${x.lv}）`).join('、')}</li>`;
+      run=`<section class="art" id="yunS"><h2>大运</h2><p class="lead">最顺的是 ${L[bst[1]].y} 年起的${bst[0].gz}运，最吃力的是 ${L[wst[1]].y} 年起的${wst[0].gz}运。</p><p>${c.yun.start[0]} 年 ${c.yun.start[1]} 月起运，十年一换。${now<0&&Y<L[0].y?'现在还没起运。':''}点一段看那十年。</p>
+        <div class="runs" id="yun">${L.map((x,i)=>`<button data-i="${i}" aria-pressed="${i===yi}"><b>${x.gz}</b><span>${x.y}<small>${x.age} 岁起${i===now?'，现在':''}</small></span>${lvT(A[i].lv)}</button>`).join('')}</div>
+        <h3>${D.gz}，${D.y} 到 ${D.y+9} 年</h3><p class="lead">${q.say}</p>${q.txt.map(t=>`<p>${t}</p>`).join('')}<p>${q.why.join('')}</p>${tops(Object.entries(q.top).map(([k,t])=>[k,'',t,[]]))}${q.aw?`<p>${q.aw}</p>`:''}${qs(q.q)}</section>
+        <section class="art" id="nianS"><h2>流年</h2><div class="yrs" id="yrs">${ys.map(y=>`<button data-y="${y}" aria-pressed="${y===yy}" class="${y===Y?'now':''}">${y}<small>${yearGz(y)}</small></button>`).join('')}</div>
+        <h3>${yy} ${V.gz}${lvT(V.lv)}</h3><p class="lead">${V.o.整体.say}</p>${V.o.整体.ps.map(t=>`<p>${t}</p>`).join('')}${cross}${tops(['感情','事业','钱'].map(k=>[k,'',V.o[k].say,V.o[k].ps]))}${qs(V.q)}</section>
+        <section class="art" id="shiS"><h2>往后十年</h2><p class="lead">最顺的是 ${P.best.y} 年，最要收着的是 ${P.worst.y} 年。</p><ul class="ten">${P.L.map(x=>`<li><b>${x.y}</b>${x.gz}${lvT(x.lv)}</li>`).join('')}</ul><ul class="pick">${ysay(P.love,'感情动得最多')}${ysay(P.work,'事业推力最大')}${ysay(P.cash,'钱的信号最强')}</ul><p>信号强不等于一定好。落在费劲或者难的年份，就是那件事会来，但是要你多出力。</p></section>`;
     }
-    app.innerHTML=head('bazi','八字','calm',`你是${sea}天的${c.dg}${c.me}，${DAY[c.dg].replace(/。$/,'')}。`,SEASON[sea][c.me])+`<section class="band sheet" style="flex:1"><div class="wrap">
-      <section><div class="p8" style="--n:${c.col.length}">${c.col.map((q,i)=>`<div class="${i===2?'me':''}"><small>${N[i]}柱</small><small>${q.god}</small><b style="${el(q.g,0)}">${q.g}</b><b style="${el(q.z,1)}">${q.z}</b><span>${q.hide.map(([g,s])=>`${g} ${s}`).join('<br>')}</span><small>${q.ny}</small></div>`).join('')}</div>${edge(b)}${b.t?'':'<p class="edge">没填时间，先看三柱。</p>'}</section>
-      <section><h2>说说你</h2>${seg('tp',Object.keys(TXT),topic)}<div class="talk">${TXT[topic].filter(Boolean).map(t=>`<p>${t}</p>`).join('')}</div></section>
-      <section><h2>五行</h2><div class="bars">${WU.map(w=>`<div><span>${w}</span><i>${`<u style="background:${C[w]}"></u>`.repeat(c.cnt[w])||'没有'}</i></div>`).join('')}</div><p style="margin-top:12px">粗看日主${c.power}。${POWER[c.power]}</p></section>
-      ${run||`<section><h2>大运和流年</h2>${needSex()}</section>`}
-      <section><details><summary>四根柱子各管什么</summary><p>${c.col.map((q,i)=>NAYOF[N[i]]).join('。')}。</p></details><details><summary>怎么排的</summary><p>立春换年，节气换月，按北京时间的节气时刻算。${late()?'23 点以后算第二天。':'23 点到零点日柱算当天，时干用第二天的。'}起运按三天折一年，精确到分钟。强弱是粗算：月支占三份，其他各占一份。各派算强弱和用神的办法不一样，结论会有出入，当参考就好。感情这里看日支，对方是谁都一样看，不套“女看官、男看财”的老说法。</p></details></section></div></section>`;
-    segOn('tp',t=>{topic=t;keep(baziV)});segOn('yt',t=>{yt=t;keep(baziV)});
+    app.innerHTML=head('bazi','八字','calm',R.one,DAY[c.dg])+`<section class="band sheet" style="flex:1"><div class="wrap essay">
+      <section><div class="p8" style="--n:${c.col.length}">${c.col.map((q,i)=>`<div class="${i===2?'me':''}"><small>${N[i]}柱</small><small>${q.god}</small><b style="${el(q.g,0)}">${q.g}</b><b style="${el(q.z,1)}">${q.z}</b><span>${q.hide.map(([g,s])=>`${g} ${s}`).join('<br>')}</span></div>`).join('')}</div>${edge(b)}${b.t?'':'<p class="edge">没填时间，先看三柱。</p>'}</section>
+      ${jump([...R.secs.map(s=>['b'+s.id,s.id]),...(has?[['yunS','大运'],['nianS','流年'],['shiS','十年']]:[])])}
+      ${R.secs.map(s=>sec('b'+s.id,s.h,s.say,s.ps,s.q)).join('')}
+      ${run||`<section class="art"><h2>大运和流年</h2>${needSex()}</section>`}
+      <section class="art">${NOTE}<details class="src"><summary>怎么算的</summary><p>立春换年，节气换月，按北京时间的节气时刻算。${late()?'23 点以后算第二天。':'23 点到零点日柱算当天，时干用第二天的。'}起运按三天折一年。</p><p>先照《滴天髓》一路的办法估旺衰：月令最重，再看地支的根、天干的帮手、会局，藏干按本气、中气、余气打折。再照《子平真诠》从月令取格，看成、败、救应。调候用《穷通宝鉴》的逐月用神，只加一点分。三样合起来定喜忌，大运流年就拿喜忌、格局、合冲一起算。</p><p>准不准，我拿清代任铁樵《滴天髓阐微》里写明了哪步运好、哪步运坏的老命例试过两百来步，这套算法说对的大约是五成七，只比瞎猜好一点。所以旺衰、格局这些结构可以认真看，哪一年好哪一年坏只当提醒。最好的验证是翻回去看你记得清楚的几年，对不上，就多半是强弱断反了。</p><p>流派：旺衰、格局、调候三派各有偏重，写到分歧的地方会当场说。感情两种星都看，不分男命女命。</p><p>引文对过至少两份电子本，没有对过刻本。书里的字两份不一样时，用讲得通的那个。</p></details></section></div></section>`;
     $$('#yun button').forEach(x=>x.onclick=()=>{yi=+x.dataset.i;yy=null;keep(baziV)});$$('#yrs button').forEach(x=>x.onclick=()=>{yy=+x.dataset.y;keep(baziV)});
-    center('#yun');bindEdge(b,()=>{yi=null;keep(baziV)});bindSex(baziV);
+    bindJump();bindEdge(b,()=>keep(baziV));bindSex(baziV);
   }
   const el=(ch,z)=>{const w=z?ZEL[ZHI.indexOf(ch)]:GEL[GAN.indexOf(ch)];return`background:${C[w]};${w==='水'?'color:'+P:''}`};
-  function keep(v){const y=scrollY,s=$('#yun')?.scrollLeft,id=document.activeElement?.closest('[id]')?.id,t=document.activeElement?.dataset;v();scrollTo(0,y);if(s!=null&&$('#yun'))$('#yun').scrollLeft=s;
+  function keep(v){const y=scrollY,id=document.activeElement?.closest('[id]')?.id,t=document.activeElement?.dataset;v();scrollTo(0,y);
     if(id&&t){const k=Object.keys(t)[0];if(k)$(`#${id} [data-${k}="${t[k]}"]`)?.focus({preventScroll:true})}}
-  const center=q=>{const e=$(q),o=e&&$('[aria-pressed=true]',e);if(o)e.scrollLeft=o.offsetLeft-e.clientWidth/2+o.clientWidth/2};
-
   // ───── 紫微
   const POS=[5,6,7,8,4,9,3,10,2,1,0,11];
   function ziweiV(){
     const b=S.me.birth;if(!b)return ask('ziwei','紫微斗数',ziweiV);
     if(!b.t){bg('水');app.innerHTML=head('ziwei','紫微斗数','think','紫微一定要有出生时间。','哪怕只记得大概几点。')+`<section class="band" style="flex:1"><div class="wrap">${form(b)}</div></section>`;return bindForm(ziweiV)}
-    bg('水');const z=ziweiOf(b,late(),shift),Q=z.pal,ny=lunY();if(mode==='大限'&&!b.sex)mode='本命';
-    let fm=null,fg=null,tag='',cap='';
-    if(mode==='流年'){if(step===null)step=ny;fm=ZHI.indexOf(yearGz(step)[1]);fg=yearGz(step)[0];tag='年';cap=`${step} ${yearGz(step)}<br>虚岁 ${step-z.by+1}`}
-    if(mode==='大限'){const o=[...Q].sort((a,b)=>a.dx[0]-b.dx[0]);if(step===null){step=o.findIndex(p=>ny-z.by+1<=p.dx[1]);if(step<0)step=11}const p=o[step];fm=ZHI.indexOf(p.z);fg=p.g;tag='限';cap=`虚岁 ${p.dx[0]} 到 ${p.dx[1]}<br>${z.by+p.dx[0]-1} 年起`}
-    const role=p=>fm===null?Q[p].name:PAL[mod(fm-p,12)],fh=fg?huaOf(fg):{};if(zp===null)zp=fm??z.ming;
-    const tri=[zp,mod(zp+4,12),mod(zp+6,12),mod(zp+8,12)];
+    bg('水');const z=ziweiOf(b,late(),shift),R=readZiwei(z),Q=z.pal,ny=lunY(),has=!!b.sex;if(!has)mode='本命';
+    const O=has?Q.map((p,i)=>i).sort((a,c)=>Q[a].dx[0]-Q[c].dx[0]):[],at=y=>{const a=y-z.by+1,i=O.findIndex(p=>a<=Q[p].dx[1]);return i<0?11:a<Q[O[0]].dx[0]?0:i},now=has?at(ny):0;
+    if(has){if(di===null)di=now;const[y0,y1]=Q[O[di]].dx.map(a=>z.by+a-1);if(zy===null||zy<y0||zy>y1)zy=ny>=y0&&ny<=y1?ny:y0}
+    const fm=mode==='流年'?ZHI.indexOf(yearGz(zy)[1]):mode==='大限'?O[di]:null,fg=mode==='流年'?yearGz(zy)[0]:mode==='大限'?Q[O[di]].g:null,tag=mode==='流年'?'年':'限';
+    const role=p=>fm===null?Q[p].name:PAL[mod(fm-p,12)],fh=fg?huaOf(fg):{},hp=zp??fm??z.ming,tri=sq(hp);
     const hu=s=>`${z.hua[s]?`<i class="h h${z.hua[s]}">${z.hua[s]}</i>`:''}${fh[s]?`<i class="h f h${fh[s]}">${fh[s]}</i>`:''}`;
-    const cell=p=>{const q=Q[p];return`<button data-p="${p}" aria-pressed="${p===zp}" class="${tri.includes(p)?'tri':''}" style="grid-area:c${p}" aria-label="${q.name}${q.main.length?'，'+q.main.join('、'):'，没有主星'}"><span class="mj">${q.main.map(s=>`<b>${s}<sub>${q.light[s]}</sub>${hu(s)}</b>`).join('')}</span><span class="mn">${q.sub.map(s=>`<em>${s}${hu(s)}</em>`).join('')}</span><span class="ft">${fm!==null?`<u>${tag}${role(p)==='命宫'?'命':role(p)}</u>`:''}<strong>${q.name}${q.shen?'·身':''}</strong><small>${q.dx?`${q.dx[0]}-${q.dx[1]} `:''}${q.g}${q.z}</small></span></button>`};
-    const wantRole={自己:'命宫',感情:'夫妻',事业:'官禄',钱:'财帛',心情:'福德',出门:'迁移'},onTopic=Object.keys(wantRole).find(k=>wantRole[k]===role(zp));
-    app.innerHTML=head('ziwei','紫微斗数','calm',opening(z),z.fw===null?'':`${z.ju}，命宫在${ZHI[z.ming]}，身宫在${Q[z.shen].name}${Q[z.shen].name==='命宫'?'':'宫'}。`)+`<section class="band sheet" style="flex:1"><div class="wrap zwgrid">
-      <section class="zwbox">${seg('zm',['本命',...(b.sex?['大限']:[]),'流年'],mode)}<div class="zw">${POS.map(cell).join('')}<div class="mid" style="grid-area:mid"><div class="ava">${ling('calm',{face:true,still:true})}</div>${mode==='本命'?`<b>${z.ju}</b><small>${z.text.replace(' 年','年<br>').replace(' ','<br>')}</small>`:`<div class="stp"><button id="prev" aria-label="往前">‹</button><b>${cap}</b><button id="next" aria-label="往后">›</button></div>`}</div></div>
-      <p class="tip">${fm===null?'点一宫看解读。圆点是四化：禄权科忌。':`圆点是本命四化，方块是${mode}的。`}</p>${b.sex?'':needSex()}${edge(b)}</section>
-      ${fm!==null?`<section><h2>${mode==='流年'?`${step} 年`:'这十年'}的重点</h2><dl class="four">${SIHUA[fg].split(' ').map((s,i)=>{const h='禄权科忌'[i],p=Q.findIndex(q=>[...q.main,...q.sub].includes(s)),w=WHERE[Q[p].name];return`<div><dt><i class="h f h${h}">${h}</i>${s}，在${Q[p].name}</dt><dd>${{禄:`${w}这块容易有好事，顺手接住。`,权:`${w}这块你说了算，抓得住，也别抓太紧。`,科:`${w}这块有口碑，做了就让人看见。`,忌:`${w}这块会多挂心，慢一点，一次解决一件。`}[h]}</dd></div>`}).join('')}</dl></section>`:''}
-      <section id="read"><div class="seg" id="zt">${Object.keys(wantRole).map(t=>`<button aria-pressed="${t===onTopic}" data-t="${t}">${t}</button>`).join('')}</div>${palace(z,zp,role(zp),fh)}</section>
-      <section class="how"><details><summary>怎么排的</summary><p>用的是通行的三合派排法。四化照这张表：甲廉破武阳、乙机梁紫阴、丙同机昌廉、丁阴同机巨、戊贪阴右机、己武贪梁曲、庚阳武阴同、辛巨阳曲昌、壬梁紫左武、癸破巨阴贪。庚、戊、壬、癸几个天干，各派有不同排法。</p><p>闰月十五以前算本月，以后算下月。${late()?'23 点以后算第二天。':'23 点到零点算当天，有的派别算第二天，设置里可以改。'}年龄是虚岁。亮度各家也有出入。</p><p>紫微按正月初一换年，八字按立春换年，所以正月前后出生的人，两张盘的年份可能不一样，两边都没错。</p></details></section></div></section>`;
-    segOn('zm',t=>{mode=t;step=null;zp=null;keep(ziweiV)});segOn('zt',t=>{zp=[...Array(12).keys()].find(p=>role(p)===wantRole[t]);keep(ziweiV)});
-    $$('.zw [data-p]').forEach(x=>x.onclick=()=>{zp=+x.dataset.p;keep(ziweiV);const r=$('#read');if(r.getBoundingClientRect().top>innerHeight*.72)r.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
-    const go=d=>{step=mode==='流年'?Math.min(z.by+100,Math.max(z.by,step+d)):Math.min(11,Math.max(0,step+d));zp=null;keep(ziweiV)};if($('#prev')){$('#prev').onclick=()=>go(-1);$('#next').onclick=()=>go(1)}
-    bindEdge(b,()=>keep(ziweiV));bindSex(ziweiV);
-  }
-  const opening=z=>{const m=z.pal[z.ming],o=z.pal[mod(z.ming+6,12)];return m.main.length?`命宫坐着${m.main.join('、')}。`:`命宫空着，借对面的${o.main.join('、')}来看。`};
-  function palace(z,p,role,fh){
-    const Q=z.pal,q=Q[p],[what,face,lead]=PT[role],opp=Q[mod(p+6,12)],own=q.main.length>0,src=own?q:opp,o=[];
-    const nm=n=>n==='命宫'?n:n+'宫';
-    src.main.forEach(s=>o.push(`<div><dt>${s}<em>${own?'':'借自对宫'}</em></dt><dd>${lead}：${ZX[s][face]}${own?`${LT[src.light[s]]}`:''}</dd></div>`));
-    const hs=[...q.main,...q.sub].filter(s=>z.hua[s]).map(s=>`<div><dt><i class="h h${z.hua[s]}">${z.hua[s]}</i>${s}化${z.hua[s]}：${HT[z.hua[s]][0]}</dt><dd>${HT[z.hua[s]][1]}</dd></div>`);
-    const fl=[...q.main,...q.sub].filter(s=>fh[s]).map(s=>`<div><dt><i class="h f h${fh[s]}">${fh[s]}</i>${mode}${s}化${fh[s]}</dt><dd>${HT[fh[s]][1]}</dd></div>`);
-    return`<h2 style="margin-top:20px">${role===q.name?nm(role):`${mode}${nm(role)}，落在本命${nm(q.name)}`}</h2><p>${what}${q.shen&&role===q.name?'身宫也在这里，越往后，这一宫对你越重要。':''}</p>${own?'':`<p>这一宫没有主星，借对面${nm(opp.name)}的来看，味道会淡一点，也更灵活。</p>`}<dl style="margin-top:14px">${o.join('')}${fl.join('')}${hs.join('')}</dl>${q.sub.length?`<details><summary>还有 ${q.sub.length} 颗小星</summary><p>${q.sub.map(s=>SUBT[s]).join('<br>')}</p></details>`:''}`;
+    const cell=p=>{const q=Q[p];return`<button data-p="${p}" aria-pressed="${p===hp}" class="${tri.includes(p)?'tri':''}" style="grid-area:c${p}" aria-label="${q.name}${q.main.length?'，'+q.main.join('、'):'，没有主星'}"><span class="mj">${q.main.map(s=>`<b>${s}<sub>${q.light[s]}</sub>${hu(s)}</b>`).join('')}</span><span class="mn">${q.sub.map(s=>`<em>${s}${hu(s)}</em>`).join('')}</span><span class="ft">${fm!==null?`<u>${tag}${role(p)==='命宫'?'命':role(p)}</u>`:''}<strong>${q.name}${q.shen?'·身':''}</strong><small>${q.dx?`${q.dx[0]}-${q.dx[1]} `:''}${q.g}${q.z}</small></span></button>`};
+    const k6=R.six.find(s=>s.p===hp),rs=R.rest.find(s=>s.p===hp),pick=k6?`<b>${k6.h}。</b>${k6.say}<button class="lnk" data-j="p${k6.i}">看这一宫</button>`:`<b>${rs.h}。</b>${rs.t}`;
+    let fate='';
+    if(has){
+      const A=O.map(p=>readDx(z,p)),D=A[di],live=A.filter(x=>x.age[0]<80),bst=live.reduce((m,x)=>x.v>m.v?x:m),wst=live.reduce((m,x)=>x.v<m.v?x:m),y0=z.by+D.age[0]-1,ys=[...Array(10).keys()].map(i=>y0+i),L=readLn(z,zy,zy-z.by+1);
+      let cross='';try{const c=fullBazi(b,late(),shift),B=readBazi(c),V=readYear(c,B,zy,(c.yun.list.find(x=>zy>=x.y&&zy<x.y+10)||{}).gz);cross=`<p class="cross">八字那边单独算，${zy} 年是${lvT(V.lv)}，${agree(L.lv,V.lv)}。</p>`}catch{}
+      fate=`<section class="art" id="xianS"><h2>大限</h2><p class="lead">最顺的是虚岁 ${bst.age.join(' 到 ')}，最吃力的是 ${wst.age.join(' 到 ')}。</p>
+        <div class="runs" id="yun">${A.filter(x=>x.age[0]<96).map((x,i)=>`<button data-i="${i}" aria-pressed="${i===di}"><b>${x.g}</b><span>${x.age.join('-')} 岁<small>${z.by+x.age[0]-1} 年起${i===now?'，现在':''}</small></span>${lvT(x.lv)}</button>`).join('')}</div>
+        <h3>虚岁 ${D.age.join(' 到 ')}，走到${gn(D.i)}</h3><p class="lead">${D.say}</p>${D.ps.map(t=>`<p>${t}</p>`).join('')}${tops(D.tops.map(t=>[t.n,t.lv,t.say,t.ps]))}${qs(D.q)}</section>
+        <section class="art" id="nianS"><h2>流年</h2><div class="yrs" id="yrs">${ys.map(y=>`<button data-y="${y}" aria-pressed="${y===zy}" class="${y===ny?'now':''}">${y}<small>${yearGz(y)}</small></button>`).join('')}</div>
+        <h3>${zy} ${L.gz}，虚岁 ${zy-z.by+1}${lvT(L.lv)}</h3><p class="lead">${L.say}</p>${L.ps.map(t=>`<p>${t}</p>`).join('')}${cross}${tops(L.tops.map(t=>[t.n,t.lv,t.say,t.ps]))}${qs(L.q)}</section>`;
+    }
+    app.innerHTML=head('ziwei','紫微斗数','calm',R.one,`${z.ju}，${z.text}。`)+`<section class="band sheet" style="flex:1"><div class="wrap zwgrid essay">
+      <section class="zwbox">${seg('zm',['本命',...(has?['大限','流年']:[])],mode)}<div class="zw">${POS.map(cell).join('')}<div class="mid" style="grid-area:mid"><div class="ava">${ling('calm',{face:true,still:true})}</div><b>${mode==='本命'?z.ju:mode==='大限'?`虚岁 ${Q[O[di]].dx.join('-')}`:`${zy} ${yearGz(zy)}`}</b></div></div>
+      <p class="tip">${fm===null?'点一宫，亮起来的是它的三方四正。圆点是四化：禄权科忌。':`圆点是本命四化，方块是${mode}的。换${mode==='大限'?'哪一段':'哪一年'}在下面选。`}</p><p class="pk">${pick}</p>${has?'':needSex()}${edge(b)}</section>
+      <div class="arts">${jump([['z总断','总断'],['z格局','格局'],['z四化','四化'],...R.six.map(s=>['p'+s.i,PAL[s.i]]),['restS','其余'],...(has?[['xianS','大限'],['nianS','流年']]:[])])}
+      ${R.secs.map(s=>sec('z'+s.id,s.h,s.say,s.ps,s.q)).join('')}
+      ${R.six.map(s=>`<section class="art" id="p${s.i}"><h2>${s.h}</h2><p class="lead">${s.say}</p>${s.ps.map(t=>`<p>${t}</p>`).join('')}${qs(s.q,s.zq)}</section>`).join('')}
+      <section class="art" id="restS"><h2>其余六宫</h2><dl class="tops">${R.rest.map(x=>`<div><dt>${x.h}<small>${x.star==='空'?'没有主星':x.star}</small></dt><dd>${x.t}</dd></div>`).join('')}</dl></section>
+      ${fate||`<section class="art"><h2>大限和流年</h2>${needSex()}</section>`}
+      <section class="art how">${NOTE}<details class="src"><summary>怎么算的</summary><p>用通行的三合派排法，结果和开源项目 iztro 逐宫核对过，星的亮度也取自它。四化照这张表：甲廉破武阳、乙机梁紫阴、丙同机昌廉、丁阴同机巨、戊贪阴右机、己武贪梁曲、庚阳武阴同、辛巨阳曲昌、壬梁紫左武、癸破巨阴贪。庚、戊、壬、癸几个天干，各派有不同排法。</p><p>每一宫的强弱是这样来的：主星的亮度，加上同宫的吉星、煞星和四化，再加对宫和三合，对宫重一些。空宫借对面，打折。大限和流年是把那一层的四化叠上来再算一遍。好坏的界线按几千张随机盘划：大约一成半算顺，一成半算难。</p><p>格局的条件主要照《紫微斗数全书》，条件对得上才写出来。书里把很多格局说成大富大贵或者大凶，那是旧时代的说法，这里只取它指的方向。飞星派会看宫干互飞，钦天派看自化，这两种这里没有用，换他们来看，重点会不一样。</p><p>《全书》里断生死、断病、骂人的句子没有收。“诸星问答论”几句只找到一份电子本，没法互相对照。</p><p>闰月十五以前算本月，以后算下月。${late()?'23 点以后算第二天。':'23 点到零点算当天，设置里可以改。'}年龄是虚岁。紫微按正月初一换年，八字按立春换年，正月前后两边的年份可能不一样。</p></details></section></div></div></section>`;
+    segOn('zm',t=>{mode=t;zp=null;keep(ziweiV)});$$('.zw [data-p]').forEach(x=>x.onclick=()=>{zp=+x.dataset.p;keep(ziweiV)});
+    $$('#yun button').forEach(x=>x.onclick=()=>{di=+x.dataset.i;zy=zp=null;mode='大限';keep(ziweiV)});$$('#yrs button').forEach(x=>x.onclick=()=>{zy=+x.dataset.y;zp=null;mode='流年';keep(ziweiV)});
+    bindJump();bindEdge(b,()=>keep(ziweiV));bindSex(ziweiV);
   }
   // 给四种占法用的一句话
   function aside(seed){

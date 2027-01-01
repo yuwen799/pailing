@@ -243,14 +243,7 @@ details p{padding-bottom:12px}
 .edge,.ask2{border:2.5px dashed var(--ink);border-radius:16px;padding:10px 14px;margin-top:16px;max-width:560px}
 .edge .lnk{padding:0 0 0 6px;min-height:0;line-height:inherit}
 .ask2 .acts{margin-top:10px}
-.talk{margin-top:14px;display:grid;gap:10px;max-width:680px}
-.yun,.yrs{display:flex;gap:8px;overflow-x:auto;padding:6px 6px 12px 2px;margin:10px 0 6px;scrollbar-width:thin}
-.yun button,.yrs button{flex:none;border:var(--line);background:var(--paper);border-radius:15px 18px 14px 19px/18px 14px 19px 15px;padding:7px 12px;text-align:center;line-height:1.25;font-weight:700}
-.yun b{font:900 25px/1.2 var(--big);display:block}
-.yun small,.yrs small{display:block;font-size:13px;font-weight:400}
-.yrs{flex-wrap:wrap;overflow:visible}
 .yrs button{padding:5px 10px;min-height:44px}
-.yun button[aria-pressed=true],.yrs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .yrs .now{background:var(--earth)}
 .birth{max-width:520px}
 .birth fieldset{border:0;padding:0;margin:0 0 14px;align-items:center}
@@ -279,13 +272,46 @@ select.field{appearance:none;-webkit-appearance:none;background:var(--paper) url
 dt .h{font-size:14px;line-height:22px;min-width:22px;height:22px;margin:0 7px 0 0}
 .mid{background:var(--water);color:var(--paper);display:grid;align-content:center;justify-items:center;gap:8px;text-align:center;padding:8px}
 .mid .ava{width:min(84px,60%)}.mid b{font-weight:900;font-size:clamp(15px,4.2vw,20px);line-height:1.35}.mid small{font-size:14px;line-height:1.4}
-.stp{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;width:100%}
-.stp button{background:none;border:0;color:inherit;font:900 34px/1 var(--big);height:52px;padding:0}
 .zwbox .seg{justify-content:flex-start}
-.four,#read dl{margin:0;display:grid;gap:13px;max-width:680px}.four dt,#read dt{font-weight:900}.four dd,#read dd{margin:2px 0 0}#read dt em{font-style:normal;font-weight:400;font-size:14px;margin-left:8px}
-#read details{margin-top:16px;max-width:680px}
 @media(min-width:760px){.mn{font-size:14px}.ft strong{font-size:16px}.ft small{font-size:13px}.mj sub{font-size:13px}.zw{grid-template-rows:repeat(4,minmax(148px,auto))}.zw>button{padding:10px}}
 .mj b:has(.h+.h) sub{display:none}
-.stp{grid-template:"t t" "p n"/1fr 1fr;justify-items:center;gap:0 18px;width:auto}.stp b{grid-area:t}
-.stp button{width:48px;height:44px}
-@media(min-width:1000px){.zwgrid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);column-gap:44px!important;align-items:start}.zwgrid #read{grid-column:2;grid-row:1/span 2}.zwgrid .how{grid-column:1/-1}}
+
+/* 命盘的长文 */
+.essay{line-height:1.85}
+.essay section{max-width:700px}
+.art{scroll-margin-top:16px}
+.art h2{margin-bottom:4px}
+.art h3{font:900 20px/1.4 var(--big);margin:26px 0 2px}
+.art>p{margin:10px 0 0}
+.art .lead{font-weight:700;font-size:18px;line-height:1.65;margin-top:4px}
+.jump{display:flex;flex-wrap:wrap;gap:4px 18px;padding:0;max-width:700px}
+.jump button{background:none;border:0;padding:0;min-height:44px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.art details.src{margin-top:10px;max-width:700px;border:0}
+.art .src summary{font-size:15px;color:#5b534a;border:0;min-height:44px;padding:8px 0}
+.src blockquote{margin:12px 0 0;padding:0}
+.src cite{display:block;font-style:normal;font-size:14px;color:#5b534a}
+.src p{font-size:15px}
+.art .tops{margin:20px 0 0;display:grid;gap:18px}
+.tops dt{font-weight:900;font-size:18px}.tops dt small{font-weight:400;font-size:14px;margin-left:8px}
+.tops dd{margin:0}.tops dd p{margin:4px 0 0}
+.lv{font-style:normal;font-weight:700;font-size:14px;line-height:1.5;display:inline-block;padding:0 8px;border-radius:8px;border:2px solid var(--ink);margin:0 4px 0 8px;vertical-align:2px;background:var(--paper);white-space:nowrap}
+.lv顺{background:#5fd0b2}.lv小顺{background:var(--lime)}.lv费劲{background:#ffc9a8}.lv难{background:var(--ink);color:var(--paper)}
+.runs{display:grid;margin:14px 0 0;border-top:2px solid var(--ink)}
+.runs button{display:grid;grid-template-columns:3.2em 1fr auto;align-items:center;gap:10px;background:none;border:0;border-bottom:2px solid var(--ink);padding:6px 8px;min-height:48px;text-align:left}
+.runs b{font:900 20px/1.2 var(--big)}.runs small{margin-left:8px;font-size:14px}
+.runs button[aria-pressed=true]{background:var(--earth)}
+.yrs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.yrs button{border:3px solid var(--ink);background:var(--paper);border-radius:12px;padding:4px 0;min-height:48px;font-weight:700;line-height:1.25}
+.yrs small{display:block;font-size:13px;font-weight:400}
+.yrs .now{background:var(--earth)}
+.yrs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.ten,.pick{list-style:none;margin:14px 0 0;padding:0}
+.ten{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 16px}
+.ten b{margin-right:8px}
+.pick li{margin-top:8px}.pick b{display:block}
+.cross{border-left:0;font-weight:700}
+.quiet{font-size:15px;color:#5b534a}
+.pk{max-width:760px}.pk .lnk{padding:0;margin-left:8px;white-space:nowrap;min-height:0;line-height:inherit}
+.zwbox{max-width:760px!important}
+@media(min-width:1000px){.zwgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:44px!important;align-items:start}.zwbox{position:sticky;top:16px}.zwgrid .mj b{font-size:17px}.zwgrid .mn{font-size:12px}.zwgrid .ft small{font-size:12px}.zwgrid .zw{grid-template-rows:repeat(4,minmax(138px,auto))}.zwgrid .zw>button{padding:8px 6px}}
+.arts{display:grid;gap:inherit}
