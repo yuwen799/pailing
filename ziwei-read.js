@@ -115,8 +115,8 @@ const TOPS=[['感情',2,'夫妻'],['事业',8,'官禄'],['钱',4,'财帛']];
 const TSAY={感情:{顺:'感情上顺，适合往前走一步。',小顺:'感情上有好事，主动一点就有回应。',平:'感情上平平，没有大浪。',费劲:'感情上费心，误会和距离都要花力气补。',难:'感情上不好走，容易冷、容易散，别硬撑也别赌气。'},事业:{顺:'事业上顺，该争的位置去争。',小顺:'事业上有进展，按部就班会有结果。',平:'事业上持平，守好手里的事。',费劲:'事业上吃力，付出和回报对不上，先保住最要紧的那一件。',难:'事业上阻力很大，换轨道或者被迫调整都有可能，先别裸辞。'},钱:{顺:'钱上顺，进得来也留得住。',小顺:'钱上有进账，别一下子花掉。',平:'钱上进出相抵。',费劲:'钱上紧，支出比想的多。',难:'钱上要当心破耗，投机、担保、借出去都别碰。'}};
 function topic(c,b,hs,lay,base){ // lay=[[层名,四化表]]，从外到内
   return TOPS.map(([n,i,r])=>{const p=mod(b-i,12),x=c.pal[p],o=mod(p+6,12),v=score(c,p,hs),lv=LX(v),src=x.main.length?x:c.pal[o],ps=[`${base}的${r}宫走到本命的${gn(x.i)}，${x.main.length?`坐${nm(c,p)}`:`没有主星，借对宫的${src.main.join('、')}`}。`];
-    const hit={};lay.forEach(([ln,h])=>[[p,1],[o,0]].forEach(([q,inn])=>huaAt(c,h,q).forEach(([s,k])=>{if(inn||k==='忌'||k==='禄')(hit[`${s}|${k}|${inn}`]??=[]).push(ln)})));
-    Object.entries(hit).sort((x,y)=>y[0].slice(-1)-x[0].slice(-1)).forEach(([key,ls])=>{const[s,k,inn]=key.split('|'),w=`${ls.join('、').replace(/、([^、]*)$/,'和$1')}的${s}化${k}`,dbl=ls.length>1?`${ls.length>2?'三':'两'}层叠在一起，分量更重。`:'';
+    const hit={};lay.forEach(([ln,h])=>[[p,1],[o,0]].forEach(([q,inn])=>huaAt(c,h,q).forEach(([s,k])=>{if(inn||k==='忌'||k==='禄')(hit[`${k}|${inn}`]??=[]).push([ln,s])})));
+    Object.entries(hit).sort((x,y)=>y[0].slice(-1)-x[0].slice(-1)).forEach(([key,ls])=>{const[k,inn]=key.split('|'),by={};ls.forEach(([l,s])=>(by[s]??=[]).push(l));const w=Object.entries(by).map(([s,l])=>`${l.join('、').replace(/、([^、]*)$/,'和$1')}的${s}化${k}`).join('，加上'),dbl=ls.length>1?`${ls.length>2?'三':'两'}层叠在一起，分量更重。`:'';
       ps.push(inn==='1'?`${w}落进来：${HUA12[r]['禄权科忌'.indexOf(k)]}。${dbl}`:k==='忌'?`${w}在对面冲过来，${({感情:'外面的事会挤压两个人',事业:'计划容易被外力打断',钱:'钱会被对面的事拖出去'})[n]}。${dbl}`:`${w}在对面照着，${({感情:'外面带来缘分和好消息',事业:'机会从外面来',钱:'外面有进账的路子'})[n]}。${dbl}`)});
     const b2=x.sub.filter(s=>BADS.includes(s)),g2=x.sub.filter(s=>JI6[s]),sm=[...g2.slice(0,2),...b2.slice(0,2)];if(sm.length)ps.push(`这一宫本来就有${sm.map(s=>`${s}（${(JI6[s]||SHA6[s])[CP6.indexOf(r)]}）`).join('、')}。`);
     if(ps.length<2)ps.push(`四化和吉煞都没有碰到它，这件事${v>=3.8?'按底子走就不差':v>=1.95?'平平地过':'底子偏弱，别指望自己变好，要动手'}。`);
@@ -137,8 +137,9 @@ function readDx(c,b){
     tops:topic(c,b,hs,[['大限',h],['生年',c.hua]],'大限'),q:[starQ(c,b,v>=1.95),v>=3.8?'限好':bad.length>=3?'限杂':'限弱',L.dbl?'化忌限':'',L.luIn&&v>=1.95?'化禄限':''].filter(Boolean)};
 }
 function readLn(c,y,age){
-  const gz=yearGz(y),b=ZHI.indexOf(gz[1]),x=c.pal[b],h=huaOf(gz[0]),di=c.pal.findIndex(q=>q.dx&&age>=q.dx[0]&&age<=q.dx[1]),dh=di>=0?huaOf(c.pal[di].g):null,hs=[[c.hua,.5],[h,1.5],...(dh?[[dh,.7]]:[])],v=layS(c,b,hs)+(di>=0?layS(c,di,[[c.hua,.6],[dh,1.4]])*.2:0)-.8,lv=LX(v),L=layText(c,h,'流年',b),r=PAL[x.i];
-  const lu=ZHI.indexOf({甲:'寅',乙:'卯',丙:'巳',丁:'午',戊:'巳',己:'午',庚:'申',辛:'酉',壬:'亥',癸:'子'}[gz[0]]),fy=[mod(lu+1,12),mod(lu-1,12)],ny=[findS(c,'擎羊'),findS(c,'陀罗')],T=sq(b),die=[b,c.ming].some(p=>[p,mod(p+6,12)].some(q=>fy.includes(q))&&[p,mod(p+6,12)].some(q=>ny.includes(q))),hl=mod(3-b,12),tx=mod(9-b,12),qf=mod(b-2,12);
+  const gz=yearGz(y),b=ZHI.indexOf(gz[1]),x=c.pal[b],h=huaOf(gz[0]),di=c.pal.findIndex(q=>q.dx&&age>=q.dx[0]&&age<=q.dx[1]),dh=di>=0?huaOf(c.pal[di].g):null,hs=[[c.hua,.5],[h,1.5],...(dh?[[dh,.7]]:[])],T=sq(b);
+  const lu=ZHI.indexOf({甲:'寅',乙:'卯',丙:'巳',丁:'午',戊:'巳',己:'午',庚:'申',辛:'酉',壬:'亥',癸:'子'}[gz[0]]),fy=[mod(lu+1,12),mod(lu-1,12)],ny=[findS(c,'擎羊'),findS(c,'陀罗')],die=[b,c.ming].some(p=>[p,mod(p+6,12)].some(q=>fy.includes(q))&&[p,mod(p+6,12)].some(q=>ny.includes(q))),hl=mod(3-b,12),tx=mod(9-b,12),qf=mod(b-2,12);
+  const v=layS(c,b,hs)+(di>=0?layS(c,di,[[c.hua,.6],[dh,1.4]])*.2:0)-.5-(die?1.5:0),lv=LX(v),L=layText(c,h,'流年',b),r=PAL[x.i];
   const SAY={顺:'这一年顺，机会多，可以放手做。',小顺:'这一年有助力，按计划走会有结果。',平:'这一年平，没有大起大落。',费劲:'这一年费劲，事情多，回报慢。',难:'这一年难，阻力集中，收缩比扩张好。'};
   const ps=[`流年命宫在${x.z}，踩在本命的${gn(x.i)}上，这一年的主题是${THEME[r]}。`,`${x.main.length?'当家的是':'这一宫没有主星，借对面的'}${runStar(c,b)}。`,L.a,L.b,
     dh?(()=>{const dj=findS(c,Object.keys(dh).find(s=>dh[s]==='忌')),dl=findS(c,Object.keys(dh).find(s=>dh[s]==='禄'));return dj===L.H.忌[1]?`大限的化忌也在${gn(c.pal[dj].i)}，两层忌压在同一个地方，这是这一年最重的压力，凡是跟它有关的大决定都要慢。`:dl===L.H.禄[1]?`大限的化禄也在${gn(c.pal[dl].i)}，两层禄叠在一起，这一块是这一年最值得使劲的地方。`:dj===b||dj===mod(b+6,12)?`大限的化忌${dj===b?'正好坐在':'正对着'}流年命宫，十年里的难题这一年会摆到面前。`:di===b?'流年命宫和大限命宫重叠，十年的主题在这一年最明显。':''})():'',
